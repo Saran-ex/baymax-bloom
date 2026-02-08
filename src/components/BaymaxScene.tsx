@@ -10,9 +10,8 @@ const BaymaxScene = () => {
         gl={{ antialias: true, alpha: true }}
         style={{ background: "transparent" }}
       >
-        <ambientLight intensity={0.9} />
-        <directionalLight position={[2, 3, 5]} intensity={0.4} />
-        <pointLight position={[-3, 2, 4]} intensity={0.3} color="#ffd4e0" />
+        {/* Minimal lighting - using meshBasicMaterial so lights aren't needed much */}
+        <ambientLight intensity={1} />
         <Suspense fallback={null}>
           <BaymaxFace />
         </Suspense>
