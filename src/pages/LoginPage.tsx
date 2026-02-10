@@ -41,28 +41,28 @@ const LoginPage = () => {
         <source src="/videos/baymax-bg.mp4" type="video/mp4" />
       </video>
 
-      {/* Dark overlay for readability */}
-      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" />
+      {/* Optional: Light overlay for better text contrast - you can remove this if you want pure video */}
+      <div className="absolute inset-0 bg-black/20" />
 
-      {/* Login Card */}
+      {/* Login Form - No Card Background */}
       <motion.div
         className="relative z-10 w-full max-w-sm mx-4"
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8, ease: "easeOut" }}
       >
-        <div className="rounded-2xl p-8 bg-white/10 backdrop-blur-xl border border-white/20 shadow-2xl">
+        <div className="space-y-8">
           <motion.div
-            className="text-center mb-8"
+            className="text-center"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.3 }}
           >
             <MiniBaymaxFace />
-            <h1 className="text-2xl font-bold text-white mt-4 mb-1">
+            <h1 className="text-3xl font-bold text-white mt-4 mb-1 drop-shadow-lg">
               Welcome Back
             </h1>
-            <p className="text-white/60 text-sm">
+            <p className="text-white/80 text-sm drop-shadow-md">
               Your personal healthcare companion
             </p>
           </motion.div>
@@ -78,7 +78,7 @@ const LoginPage = () => {
                 placeholder="Email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-white/50 focus:ring-white/20"
+                className="h-12 rounded-xl bg-white/10 backdrop-blur-md border-white/30 text-white placeholder:text-white/50 focus:border-white/60 focus:ring-white/30 shadow-lg"
                 required
               />
             </motion.div>
@@ -94,13 +94,13 @@ const LoginPage = () => {
                   placeholder="Password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 rounded-xl bg-white/10 border-white/20 text-white placeholder:text-white/40 focus:border-white/50 focus:ring-white/20 pr-12"
+                  className="h-12 rounded-xl bg-white/10 backdrop-blur-md border-white/30 text-white placeholder:text-white/50 focus:border-white/60 focus:ring-white/30 pr-12 shadow-lg"
                   required
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors"
                 >
                   {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                 </button>
@@ -115,7 +115,7 @@ const LoginPage = () => {
               <Button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all shadow-lg"
+                className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold text-base hover:bg-primary/90 transition-all shadow-xl"
               >
                 {isLoading ? (
                   <motion.div
@@ -138,7 +138,7 @@ const LoginPage = () => {
           </form>
 
           <motion.p
-            className="text-center text-xs text-white/40 mt-6"
+            className="text-center text-xs text-white/60 mt-6 drop-shadow-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.8 }}
@@ -152,7 +152,7 @@ const LoginPage = () => {
 };
 
 const MiniBaymaxFace = () => (
-  <svg width="60" height="40" viewBox="0 0 60 40" className="mx-auto opacity-80">
+  <svg width="60" height="40" viewBox="0 0 60 40" className="mx-auto opacity-90 drop-shadow-lg">
     <ellipse cx="30" cy="20" rx="28" ry="18" fill="none" stroke="white" strokeWidth="1" opacity="0.3" />
     <circle cx="20" cy="16" r="4" fill="white" />
     <circle cx="40" cy="16" r="4" fill="white" />
