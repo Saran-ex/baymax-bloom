@@ -79,6 +79,14 @@ const HomePage = () => {
         if (transcript.length > 0) handleUserQuery(transcript); 
       }
     };
+    recognition.onerror = (event: any) => {
+      const ignorable = ["no-speech", "aborted"];
+      if (!ignorable.includes(event.error)) {
+        console.error("SpeechRecognition error:", event.error);
+        setIsListening(false);
+        setInteractionStatus("idle");
+      }
+    };
     recognition.onend = () => { if (isListening) recognition.start(); };
     recognitionRef.current = recognition;
   }, [interactionStatus, isListening]);
@@ -88,9 +96,13 @@ const HomePage = () => {
       recognitionRef.current?.stop(); 
       setIsListening(false); 
       setInteractionStatus("idle"); 
-    } else { 
-      recognitionRef.current?.start(); 
-      setIsListening(true); 
+    } else {
+      try {
+        recognitionRef.current?.start();
+        setIsListening(true);
+      } catch (err) {
+        console.error("Failed to start speech recognition:", err);
+      }
     }
   };
 
@@ -101,6 +113,7 @@ const HomePage = () => {
   };
 
   const handleUserQuery = async (query: string) => {
+    if (!query.trim()) return;
     setInteractionStatus("processing"); 
     setTextInput("");
     try {
@@ -109,22 +122,37 @@ const HomePage = () => {
         headers: { "Content-Type": "application/json" }, 
         body: JSON.stringify({ message: query }) 
       });
+      if (!response.ok) {
+        throw new Error(`Server responded with ${response.status}`);
+      }
       const data = await response.json();
+      if (!data.reply) {
+        throw new Error("Empty reply from server");
+      }
       setAiResponse(data.reply); 
       speak(data.reply);
-    } catch (error) { 
+    } catch (error) {
+      console.error("Chat request failed:", error);
       setAiResponse("System error."); 
       speak("I cannot connect to my healthcare database."); 
     }
   };
 
   const speak = (text: string) => {
-    if (!("speechSynthesis" in window)) return;
+    if (!("speechSynthesis" in window)) {
+      console.warn("speechSynthesis not supported in this browser");
+      return;
+    }
     setInteractionStatus("speaking");
     const utter = new SpeechSynthesisUtterance(text);
     utter.onend = () => { 
       setInteractionStatus("idle"); 
       setUserTranscript(""); 
+    };
+    utter.onerror = (event) => {
+      console.error("Speech synthesis error:", event.error);
+      setInteractionStatus("idle");
+      setUserTranscript("");
     };
     window.speechSynthesis.speak(utter);
   };
