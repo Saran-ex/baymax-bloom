@@ -1,6 +1,7 @@
-import { useRef, useMemo, useState, useEffect, useCallback } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { applyMouseFollow } from "@/lib/three-utils";
 
 // Baymax Eye - solid black circle, no pupil
 const BaymaxEye = ({
@@ -11,7 +12,6 @@ const BaymaxEye = ({
   mouseTarget: React.MutableRefObject<{ x: number; y: number }>;
 }) => {
   const groupRef = useRef<THREE.Group>(null);
-  const [blinkScale, setBlinkScale] = useState(1);
   const blinkTarget = useRef(1);
 
   // Natural blinking
@@ -47,18 +47,10 @@ const BaymaxEye = ({
       groupRef.current.scale.y = THREE.MathUtils.lerp(currentY, blinkTarget.current, 0.35);
 
       // Eye follows mouse slightly (whole eye moves)
-      const tx = mouseTarget.current.x * 0.06;
-      const ty = mouseTarget.current.y * 0.04;
-      groupRef.current.position.x = THREE.MathUtils.lerp(
-        groupRef.current.position.x,
-        position[0] + tx,
-        0.06
-      );
-      groupRef.current.position.y = THREE.MathUtils.lerp(
-        groupRef.current.position.y,
-        position[1] + ty,
-        0.06
-      );
+      applyMouseFollow(groupRef.current, mouseTarget.current, {
+        x: position[0],
+        y: position[1],
+      });
     }
   });
 
@@ -82,14 +74,7 @@ const EyeConnector = ({
 
   useFrame(() => {
     if (meshRef.current) {
-      const tx = mouseTarget.current.x * 0.06;
-      const ty = mouseTarget.current.y * 0.04;
-      meshRef.current.position.x = THREE.MathUtils.lerp(meshRef.current.position.x, tx, 0.06);
-      meshRef.current.position.y = THREE.MathUtils.lerp(
-        meshRef.current.position.y,
-        0.0 + ty,
-        0.06
-      );
+      applyMouseFollow(meshRef.current, mouseTarget.current);
     }
   });
 
