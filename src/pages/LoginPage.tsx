@@ -5,6 +5,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
+import { fadeIn, fadeInUp, slideInLeft } from "@/lib/animation-presets";
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
@@ -47,16 +48,13 @@ const LoginPage = () => {
       {/* Login Form - No Card Background */}
       <motion.div
         className="relative z-10 w-full max-w-sm mx-4"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
+        {...fadeInUp(0)}
         transition={{ duration: 0.8, ease: "easeOut" }}
       >
         <div className="space-y-8">
           <motion.div
             className="text-center"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.3 }}
+            {...fadeIn(0.3)}
           >
             <MiniBaymaxFace />
             <h1 className="text-3xl font-bold text-white mt-4 mb-1 drop-shadow-lg">
@@ -69,9 +67,7 @@ const LoginPage = () => {
 
           <form onSubmit={handleLogin} className="space-y-4">
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.4 }}
+              {...slideInLeft(0.4)}
             >
               <Input
                 type="email"
@@ -84,9 +80,7 @@ const LoginPage = () => {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.5 }}
+              {...slideInLeft(0.5)}
             >
               <div className="relative">
                 <Input
@@ -108,9 +102,7 @@ const LoginPage = () => {
             </motion.div>
 
             <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6 }}
+              {...fadeInUp(0.6)}
             >
               <Button
                 type="submit"
@@ -139,9 +131,7 @@ const LoginPage = () => {
 
           <motion.p
             className="text-center text-xs text-white/60 mt-6 drop-shadow-md"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
+            {...fadeIn(0.8)}
           >
             "I cannot deactivate until you say you are satisfied with your care."
           </motion.p>

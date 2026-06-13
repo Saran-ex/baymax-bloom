@@ -1,17 +1,11 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { LogOut, MessageCircle, Mic, MicOff, Sparkles, Send, Mail, X, Info, Heart } from "lucide-react";
+import { MessageCircle, Mic, MicOff, Sparkles, Send, Mail, X, Info } from "lucide-react";
 import BaymaxScene from "@/components/BaymaxScene";
-
-const baymaxQuotes = [
-  '"Hello. I am Baymax, your personal healthcare companion."',
-  '"On a scale of 1 to 10, how would you rate your pain?"',
-  '"I will scan you now."',
-  '"Are you satisfied with your care?"',
-];
-
-// Photo collage - using actual photos from assets
+import FloatingElement from "@/components/FloatingElement";
+import { useSpeechRecognition } from "@/hooks/use-speech-recognition";
+import { useSpeechSynthesis } from "@/hooks/use-speech-synthesis";
+import { sendChatMessage } from "@/lib/api";
 import photo1 from "@/components/assets/1.jpg";
 import photo2 from "@/components/assets/2.jpg";
 import photo3 from "@/components/assets/3.jpg";
@@ -20,6 +14,13 @@ import photo5 from "@/components/assets/5.jpg";
 import photo6 from "@/components/assets/6.jpg";
 import photo7 from "@/components/assets/7.jpeg";
 import photo8 from "@/components/assets/8.jpeg";
+
+const baymaxQuotes = [
+  '"Hello. I am Baymax, your personal healthcare companion."',
+  '"On a scale of 1 to 10, how would you rate your pain?"',
+  '"I will scan you now."',
+  '"Are you satisfied with your care?"',
+];
 
 const collagePhotos = [
   { src: photo1, rotation: -6, x: "2%", y: "5%", size: "medium" },
@@ -35,20 +36,57 @@ const collagePhotos = [
 type InteractionStatus = "idle" | "listening_to_user" | "processing" | "speaking";
 
 const HomePage = () => {
-  const navigate = useNavigate();
   const [currentQuote, setCurrentQuote] = useState(0);
-  const [isListening, setIsListening] = useState(false);
   const [interactionStatus, setInteractionStatus] = useState<InteractionStatus>("idle");
   const [userTranscript, setUserTranscript] = useState("");
   const [aiResponse, setAiResponse] = useState("");
   const [textInput, setTextInput] = useState("");
   const [showExitModal, setShowExitModal] = useState(false);
   const [showMailbox, setShowMailbox] = useState(false);
-  const recognitionRef = useRef<any>(null);
+
+  const { speak } = useSpeechSynthesis({
+    onStart: () => setInteractionStatus("speaking"),
+    onEnd: () => {
+      setInteractionStatus("idle");
+      setUserTranscript("");
+    },
+  });
+
+  const handleUserQuery = async (query: string) => {
+    setInteractionStatus("processing");
+    setTextInput("");
+    try {
+      const data = await sendChatMessage(query);
+      setAiResponse(data.reply);
+      speak(data.reply);
+    } catch {
+      setAiResponse("System error.");
+      speak("I cannot connect to my healthcare database.");
+    }
+  };
+
+  const activateBaymax = () => {
+    setInteractionStatus("listening_to_user");
+    setUserTranscript("");
+    speak("I am listening.");
+  };
+
+  const handleSpeechResult = (transcript: string) => {
+    if (interactionStatus === "idle") {
+      if (transcript.includes("baymax")) activateBaymax();
+    } else if (interactionStatus === "listening_to_user") {
+      setUserTranscript(transcript);
+      if (transcript.length > 0) handleUserQuery(transcript);
+    }
+  };
+
+  const { isListening, toggle: toggleMic } = useSpeechRecognition({
+    onResult: handleSpeechResult,
+  });
 
   useEffect(() => {
-    const handleMouseOut = (e: MouseEvent) => { 
-      if (e.clientY <= 0) setShowExitModal(true); 
+    const handleMouseOut = (e: MouseEvent) => {
+      if (e.clientY <= 0) setShowExitModal(true);
     };
     document.addEventListener("mouseleave", handleMouseOut);
     return () => document.removeEventListener("mouseleave", handleMouseOut);
@@ -62,72 +100,6 @@ const HomePage = () => {
     }, 6000);
     return () => clearInterval(interval);
   }, [interactionStatus, textInput]);
-
-  useEffect(() => {
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    if (!SpeechRecognition) return;
-    const recognition = new SpeechRecognition();
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.lang = "en-US";
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript.toLowerCase().trim();
-      if (interactionStatus === "idle") { 
-        if (transcript.includes("baymax")) activateBaymax(); 
-      } else if (interactionStatus === "listening_to_user") { 
-        setUserTranscript(transcript); 
-        if (transcript.length > 0) handleUserQuery(transcript); 
-      }
-    };
-    recognition.onend = () => { if (isListening) recognition.start(); };
-    recognitionRef.current = recognition;
-  }, [interactionStatus, isListening]);
-
-  const toggleMic = () => {
-    if (isListening) { 
-      recognitionRef.current?.stop(); 
-      setIsListening(false); 
-      setInteractionStatus("idle"); 
-    } else { 
-      recognitionRef.current?.start(); 
-      setIsListening(true); 
-    }
-  };
-
-  const activateBaymax = () => { 
-    setInteractionStatus("listening_to_user"); 
-    setUserTranscript(""); 
-    speak("I am listening."); 
-  };
-
-  const handleUserQuery = async (query: string) => {
-    setInteractionStatus("processing"); 
-    setTextInput("");
-    try {
-      const response = await fetch('https://baymax-bloom.onrender.com/api/chat', { 
-        method: "POST", 
-        headers: { "Content-Type": "application/json" }, 
-        body: JSON.stringify({ message: query }) 
-      });
-      const data = await response.json();
-      setAiResponse(data.reply); 
-      speak(data.reply);
-    } catch (error) { 
-      setAiResponse("System error."); 
-      speak("I cannot connect to my healthcare database."); 
-    }
-  };
-
-  const speak = (text: string) => {
-    if (!("speechSynthesis" in window)) return;
-    setInteractionStatus("speaking");
-    const utter = new SpeechSynthesisUtterance(text);
-    utter.onend = () => { 
-      setInteractionStatus("idle"); 
-      setUserTranscript(""); 
-    };
-    window.speechSynthesis.speak(utter);
-  };
 
   // Get photo size class
   const getPhotoSize = (size: string) => {
@@ -272,51 +244,27 @@ const HomePage = () => {
                 ))}
 
                 {/* Floating autumn leaves - decorative elements */}
-                <motion.div
-                  animate={{ 
-                    y: [0, 30, 0],
-                    rotate: [0, 10, -10, 0]
-                  }}
-                  transition={{ 
-                    duration: 5, 
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                  className="absolute"
+                <FloatingElement
+                  emoji="🍂"
+                  yRange={[0, 30, 0]}
+                  rotateRange={[0, 10, -10, 0]}
+                  duration={5}
                   style={{ top: '15%', left: '48%', fontSize: '3rem' }}
-                >
-                  🍂
-                </motion.div>
-                <motion.div
-                  animate={{ 
-                    y: [0, -25, 0],
-                    rotate: [0, -8, 8, 0]
-                  }}
-                  transition={{ 
-                    duration: 6, 
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                  className="absolute"
+                />
+                <FloatingElement
+                  emoji="🍁"
+                  yRange={[0, -25, 0]}
+                  rotateRange={[0, -8, 8, 0]}
+                  duration={6}
                   style={{ top: '65%', right: '12%', fontSize: '2.5rem' }}
-                >
-                  🍁
-                </motion.div>
-                <motion.div
-                  animate={{ 
-                    y: [0, 20, 0],
-                    rotate: [0, 5, -5, 0]
-                  }}
-                  transition={{ 
-                    duration: 4.5, 
-                    repeat: Infinity,
-                    ease: "easeInOut"
-                  }}
-                  className="absolute"
+                />
+                <FloatingElement
+                  emoji="🍂"
+                  yRange={[0, 20, 0]}
+                  rotateRange={[0, 5, -5, 0]}
+                  duration={4.5}
                   style={{ bottom: '20%', left: '15%', fontSize: '2rem' }}
-                >
-                  🍂
-                </motion.div>
+                />
               </div>
 
               {/* ============================================ */}
